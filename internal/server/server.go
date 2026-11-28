@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,6 +81,8 @@ type Server struct {
 	snapCache   sync.Map // repository id → cachedSnaps
 	reportCache sync.Map // repository id → cachedReport
 
+	drill drillState // the restore test that may be running
+
 	toolsOnce    sync.Once
 	toolVersions map[string]string
 }
@@ -101,7 +104,16 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 func NewEngine(cfg *config.Config) *engine.Engine {
 	return &engine.Engine{ResticBin: cfg.ResticBin, RcloneBin: cfg.RcloneBin, DockerBin: cfg.DockerBin, DockerHost: cfg.DockerHost,
 		TmpDir: cfg.TmpDir, CacheDir: cfg.CacheDir, RcloneConfig: cfg.DataDir + "/rclone/rclone.conf", ResticHost: cfg.ResticHost,
-		HelperImage: cfg.HelperImage, HostAccess: cfg.HostAccess, DevDiskDir: cfg.DevDiskDir}
+		HelperImage: cfg.HelperImage, HostAccess: cfg.HostAccess, DevDiskDir: cfg.DevDiskDir, SelfBin: selfBin()}
+}
+
+// selfBin is the app's own binary when it runs as itself (not inside a test).
+func selfBin() string {
+	p, err := os.Executable()
+	if err != nil || filepath.Base(p) != "pocket-backups" {
+		return ""
+	}
+	return p
 }
 
 // isOwner reports whether uid is the account the box was set up with.
@@ -144,6 +156,7 @@ func (s *Server) Bootstrap(ctx context.Context) error {
 			return fmt.Errorf("create %s: %w", d, err)
 		}
 	}
+	s.store.AbandonRunningDrills(ctx)
 	if n := s.store.AbandonRunning(ctx); n > 0 {
 		s.log.Warn("runs cut short by a restart", "count", n)
 	}
@@ -335,6 +348,9 @@ func (s *Server) Router() http.Handler {
 			r.Post("/backrest/import", s.handleBackrestImport)
 			r.Post("/backrest/takeover", s.handleBackrestTakeover)
 			r.Get("/schedule", s.handleSchedule)
+			r.Get("/restore-test", s.handleGetDrill)
+			r.Put("/restore-test", s.handlePutDrill)
+			r.Post("/restore-test/run", s.handleRunDrill)
 			r.Get("/backrest/hooks", s.handleBackrestHooks)
 			r.Post("/backrest/hooks", s.handleBackrestHooks)
 

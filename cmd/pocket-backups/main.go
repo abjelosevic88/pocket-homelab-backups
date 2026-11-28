@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/abjelosevic88/pocket-homelab-backups/internal/config"
+	"github.com/abjelosevic88/pocket-homelab-backups/internal/engine"
 	"github.com/abjelosevic88/pocket-homelab-backups/internal/server"
 	"github.com/abjelosevic88/pocket-homelab-backups/internal/store"
 	"github.com/abjelosevic88/pocket-homelab-backups/web"
@@ -43,12 +45,16 @@ func main() {
 		case "reset-password":
 			runResetPassword(os.Args[2:])
 			return
+		case "check-sqlite":
+			runCheckSQLite(os.Args[2:])
+			return
 		case "help", "--help", "-h":
 			fmt.Println(`pocket-backups — backups for the whole box, with or without Backrest
 
 Usage:
   pocket-backups                     start the server (default)
   pocket-backups backup [-o FILE]    write a consistent SQLite backup of the app's own database
+  pocket-backups check-sqlite FILE   check a SQLite file (opens, tables, damage, links) and print it as JSON
   pocket-backups link-token ID       print a fresh Pocket Files token for connection ID (rclone calls this)
   pocket-backups reset-password [-email USER] [-password NEW]
                                        set a user's password (default: first user, random password printed)
@@ -186,6 +192,16 @@ func runBackup(args []string) {
 		os.Exit(1)
 	}
 	fmt.Println(dst)
+}
+
+// runCheckSQLite is the restore test's database check, run as its own
+// process so it can run at the lowest priority.
+func runCheckSQLite(args []string) {
+	if len(args) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: pocket-backups check-sqlite FILE")
+		os.Exit(2)
+	}
+	_ = json.NewEncoder(os.Stdout).Encode(engine.CheckSQLite(context.Background(), args[0]))
 }
 
 func runResetPassword(args []string) {

@@ -274,6 +274,9 @@ func (s *Server) handleSchedule(w http.ResponseWriter, r *http.Request) {
 			add("prune", "Prune "+x.Name, x.PruneSchedule, nil, &id, x.ManagedBy, x.ManagedBy == "pocket", "")
 		}
 	}
+	if st := s.drillSettings(ctx); st.Schedule != "" {
+		add("drill", drillTitle, st.Schedule, nil, nil, "pocket", st.Enabled, "Pocket Core and one other app, in turn")
+	}
 	sortScheduled(upcoming)
 	writeJSON(w, http.StatusOK, map[string]any{"recurring": rec, "upcoming": upcoming, "timezone": s.cfg.Timezone, "days": days})
 }

@@ -37,7 +37,7 @@ export default function Runs() {
   return (
     <Shell title="Runs" controls={<>
       <Select size="sm" value={job} onChange={v => set('job', v)} label="Job" width={240} options={[{ value: '', label: 'Every job' }, ...jobs.map(j => ({ value: String(j.id), label: j.name }))]} />
-      <Select size="sm" value={kind} onChange={v => set('kind', v)} label="Kind" options={[{ value: '', label: 'Every kind' }, ...['backup', 'prep', 'post', 'pull', 'check', 'prune', 'restore', 'source', 'hook'].map(k => ({ value: k, label: KIND_LABEL[k] }))]} />
+      <Select size="sm" value={kind} onChange={v => set('kind', v)} label="Kind" options={[{ value: '', label: 'Every kind' }, ...['backup', 'prep', 'post', 'pull', 'check', 'prune', 'restore', 'drill', 'source', 'hook'].map(k => ({ value: k, label: KIND_LABEL[k] }))]} />
       <Select size="sm" value={status} onChange={v => set('status', v)} label="Status" options={[{ value: '', label: 'Any outcome' }, ...['running', 'success', 'warning', 'failed', 'cancelled'].map(s => ({ value: s, label: RUN_LABEL[s] }))]} />
     </>}>
       <Card flush>

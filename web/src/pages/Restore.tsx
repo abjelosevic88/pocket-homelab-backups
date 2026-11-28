@@ -4,6 +4,7 @@ import { fmtBytes } from '../lib/format'
 import { Icon } from '../components/icons'
 import { Select } from '../components/Select'
 import { Shell } from '../components/Shell'
+import { RestoreTest } from '../components/RestoreTest'
 import { SnapshotBrowser } from '../components/SnapshotBrowser'
 import { Card, Empty, Loading } from '../components/ui'
 
@@ -23,6 +24,7 @@ export default function Restore() {
           <Card title={<span className="row"><Icon name="archive" size={16} />{repo.name}</span>}>
             <SnapshotBrowser key={repo.id} repo={repo} />
           </Card>
+          <RestoreTest />
         </div>
       )}
     </Shell>

@@ -136,7 +136,7 @@ export function cronText(c: string | null | undefined): string {
 export const RUN_LABEL: Record<string, string> = { running: 'Running', success: 'Done', warning: 'Done with warnings', failed: 'Failed', cancelled: 'Stopped', skipped: 'Skipped' }
 export const KIND_LABEL: Record<string, string> = {
   backup: 'Backup', prep: 'Before the snapshot', post: 'After the snapshot', check: 'Check', prune: 'Prune', copy: 'Copy', restore: 'Restore',
-  pull: 'Cloud pull', source: 'Try a source', hook: 'Backrest', unlock: 'Unlock', init: 'Create', stats: 'Read sizes',
+  pull: 'Cloud pull', source: 'Try a source', hook: 'Backrest', unlock: 'Unlock', init: 'Create', stats: 'Read sizes', drill: 'Restore test',
 }
 
 /** When a job runs, in words: its schedule, or "When its disk is plugged in". */

@@ -16,10 +16,10 @@ type Upcoming = { at: string; kind: string; title: string; job_id?: number; repo
 type ScheduleData = { recurring: Recurring[]; upcoming: Upcoming[]; timezone: string; days: number }
 
 const KIND: Record<string, [string, string]> = {
-  backup: ['archive', 'Backup'], pull: ['download', 'Cloud pull'], check: ['shield', 'Check'], prune: ['trash', 'Prune'],
+  backup: ['archive', 'Backup'], pull: ['download', 'Cloud pull'], check: ['shield', 'Check'], prune: ['trash', 'Prune'], drill: ['shield-check', 'Restore test'],
 }
 
-const link = (x: { job_id?: number; repository_id?: number }) => x.job_id ? `/jobs/${x.job_id}` : x.repository_id ? `/places/repositories/${x.repository_id}` : '/'
+const link = (x: { kind?: string; job_id?: number; repository_id?: number }) => x.kind === 'drill' ? '/restore' : x.job_id ? `/jobs/${x.job_id}` : x.repository_id ? `/places/repositories/${x.repository_id}` : '/'
 
 function dayLabel(t: string): string {
   const d = new Date(t)

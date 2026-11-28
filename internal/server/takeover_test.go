@@ -38,8 +38,8 @@ func TestScheduleLists(t *testing.T) {
 	if code := h.do(admin, "GET", "/schedule?days=7", nil, &out); code != 200 {
 		t.Fatalf("schedule = %d", code)
 	}
-	if len(out.Recurring) != 3 {
-		t.Fatalf("recurring = %d, want job + check + prune", len(out.Recurring))
+	if len(out.Recurring) != 4 || out.Recurring[3].Kind != "drill" {
+		t.Fatalf("recurring = %d, want job + check + prune + the restore test", len(out.Recurring))
 	}
 	nightly := 0
 	for i, u := range out.Upcoming {

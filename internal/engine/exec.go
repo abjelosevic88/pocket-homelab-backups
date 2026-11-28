@@ -32,6 +32,7 @@ type Engine struct {
 	HelperImage  string
 	HostAccess   bool
 	DevDiskDir   string // the host's /dev/disk, for "is the USB disk plugged in"
+	SelfBin      string // this app's own binary (checks that run as a low-priority process)
 }
 
 // Log collects a run's output: kept in memory (capped: the start and the

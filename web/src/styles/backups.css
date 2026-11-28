@@ -241,3 +241,15 @@ div.mini-row:hover { background: none; }
 .sched-day { padding: 12px 18px 4px; font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; border-top: 1px solid var(--hairline); }
 .sched-day:first-child { border-top: 0; }
 .sched-time { width: 3.6em; font-weight: 550; flex-shrink: 0; }
+
+/* restore test */
+.drill-list { display: grid; gap: 8px; }
+.drill-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; }
+.drill-row > .step-ico { margin-top: 1px; }
+.drill-checks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.drill-check { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11px; background: var(--surface-3); color: var(--muted); white-space: nowrap; }
+.drill-check.ok { background: color-mix(in srgb, var(--st-good) 12%, transparent); color: var(--st-good-ink); }
+.drill-check.warning { background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-warn-ink); }
+.drill-check.failed { background: color-mix(in srgb, var(--st-crit) 14%, transparent); color: var(--st-crit-ink); }
+.drill-earlier { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.drill-earlier a { color: inherit; }

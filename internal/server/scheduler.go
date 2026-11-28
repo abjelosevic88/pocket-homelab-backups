@@ -25,6 +25,7 @@ func (s *Server) scheduler(ctx context.Context) {
 		case now := <-t.C:
 			s.dueJobs(ctx, prev, now)
 			s.dueRepos(ctx, prev, now)
+			s.dueDrill(ctx, prev, now)
 			s.watchDisks(ctx)
 			prev = now
 			slow++

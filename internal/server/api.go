@@ -1219,6 +1219,15 @@ func (s *Server) health(ctx context.Context, jobs []jobView) (string, []issue) {
 			issues = append(issues, issue{"warning", c.Name + " does not answer: " + c.LastError, "/places"})
 		}
 	}
+	if d, err := s.store.LastDrill(ctx); err == nil && d.Status == "failed" {
+		why := d.Error
+		for _, r := range d.Results {
+			if why == "" && r.Status == "failed" {
+				why = r.Name + ": " + r.Reason
+			}
+		}
+		issues = append(issues, issue{"error", "The last restore test failed — " + firstNonEmpty(why, "see the test"), "/restore"})
+	}
 	if rep := s.lastCoverage(); rep != nil && rep.Uncovered > 0 {
 		issues = append(issues, issue{"warning", fmt.Sprintf("%d app(s) are not covered by any backup", rep.Uncovered), "/coverage"})
 	}
