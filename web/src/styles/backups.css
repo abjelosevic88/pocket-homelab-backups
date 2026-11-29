@@ -57,7 +57,7 @@
 .tag.ok { background: color-mix(in srgb, var(--st-good) 12%, transparent); color: var(--st-good-ink); }
 
 /* ---------- helpers ---------- */
-.block { display: block; } .min0 { min-width: 0; } .nowrap { white-space: nowrap; }
+.block:not(.btn) { display: block; } .min0 { min-width: 0; } .nowrap { white-space: nowrap; }
 .upper { text-transform: uppercase; letter-spacing: .05em; font-weight: 650; margin-bottom: 6px; }
 .dim { opacity: .55; }
 .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
