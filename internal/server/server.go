@@ -292,6 +292,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/pocket/search", core.SearchHandler(s.pocketSearch))
 			r.Get("/pocket/day/{date}", core.DayHandler(s.pocketDay))
 			r.Get("/pocket/widget", core.WidgetHandler(s.pocketWidget))
+			// Pocket Insights' homelab views (homelab.go): admins only
+			r.Get("/pocket/homelab", s.handleHomelab)
 
 			r.Get("/connections", s.handleListConnections)
 			r.Get("/connections/kinds", s.handleConnKinds)

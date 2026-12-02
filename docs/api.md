@@ -45,6 +45,28 @@ read. A Pocket Core link token with `pocket:search`, `pocket:day` or `pocket:wid
 Search and day answer only an admin (empty for anyone else); the widget gives anyone else one line, whether the
 backups are fine, as `/overview` does. Snapshots are not searched: that would read every repository with restic.
 
+## Pocket Insights: the box's backup numbers (admins only)
+
+`GET /pocket/homelab?since=YYYY-MM-DD` answers the server-wide read for admins (`docs/homelab.md` in Pocket Core).
+`since` defaults to 90 days back and goes at most 400 days back; anything that is not a date is a 400.
+
+- **Who:** a Pocket Core link token with `homelab:admin-read` whose person is an admin in Core (the introspected
+  `user.role`), or an admin signed in here. Anyone else gets `403 {"error": "admins only"}`. That scope reaches
+  only this route (not even `/auth/me`), and no other scope (`backups:read`, `jobs:*`, `pocket:*`, `move:*`)
+  reaches this route.
+- **`days`:** per UTC day and backup job (`name` = the job's name), non-zero rows only: `backup_runs` (backups and
+  cloud pulls that ended; checks, prunes, one-source try-outs and restore tests are not counted), `backup_failed`
+  (status failed, or warning = some sources failed), `backup_bytes` (bytes the runs added to the repository),
+  `backup_seconds` (how long they took). A cancelled run counts as a run, not a failure.
+- **`events`:** `backup_failed`, newest first, at most 2,000 (`complete` is false if cut): a run with `detail`
+  `failed` or `partly failed` and `url` its run page; a failed restore test, one per database that did not come back,
+  with `detail` `restore test failed` and `url` the Restore page.
+- **`target`:** a source's Pocket app (`project` `pocket-money` or a name like "Pocket Money" → `money`;
+  `pocket-core` → `core`), `box` for host commands (/etc, package lists), else `""`. A job takes its sources'
+  target when they all share one, `box` when they mix several (Nightly), and without sources goes by its own name
+  ("Pocket Clips (NAS only)" → `clips`) or `""`.
+- **Never out:** paths, file names, error messages, summaries or logs, repositories, remotes, people.
+
 ## Homepage
 
 ```yaml

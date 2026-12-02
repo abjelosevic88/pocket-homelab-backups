@@ -21,7 +21,17 @@ var linkOffers = []core.Offer{
 	{Scope: "jobs:read", Name: "See scheduled jobs", Description: "List the backups, repository checks and prunes this app runs on a schedule, when they ran, how it went and when they run next (admins only)."},
 	{Scope: "jobs:run", Name: "Run jobs now", Description: "Start one of those backups, checks or prunes right away (admins only)."},
 	{Scope: "backups:read", Name: "See whether the box is backed up", Description: "Read the backup status (healthy or not, when the last good backup was, what needs attention) — what Pocket Hub shows as a tile and Pocket Day notes when a backup failed."},
+	{Scope: scopeHomelab, Name: "Read this box's backup runs (admins only)", Description: "Box-wide counts per day and backup job: runs, failed runs, bytes added and time taken, and when a backup or a restore test failed. For admins only. No paths, file names, error messages or personal data."},
 }
+
+// scopeHomelab is the admin-only server-wide read (docs/homelab.md in
+// pocket-homelab-core): it reaches homelabPath and nothing else, and no other
+// scope reaches homelabPath. Core issues it only to admins (the name is
+// reserved); handleHomelab checks the introspected role as well.
+const (
+	scopeHomelab = "homelab:admin-read"
+	homelabPath  = "/api/v1/pocket/homelab"
+)
 
 // linkUses: Pocket Files is a place backups can be kept.
 var linkUses = []core.Use{
@@ -55,6 +65,20 @@ var linkRoutes = []linkRoute{
 var errLinkScope = errors.New("outside the link's scope")
 
 func linkAllows(scopes []string, r *http.Request) bool {
+	if r.URL.Path == homelabPath {
+		return r.Method == http.MethodGet && hasScope(scopes, scopeHomelab)
+	}
+	// the homelab scope opens nothing else, not even /auth/me
+	rest := make([]string, 0, len(scopes))
+	for _, sc := range scopes {
+		if sc != scopeHomelab {
+			rest = append(rest, sc)
+		}
+	}
+	if len(rest) == 0 {
+		return false
+	}
+	scopes = rest
 	if capabilities.LinkAllows(scopes, r) {
 		return true
 	}
@@ -62,32 +86,38 @@ func linkAllows(scopes []string, r *http.Request) bool {
 		if !strings.Contains(" "+lr.methods+" ", " "+r.Method+" ") || !lr.path.MatchString(r.URL.Path) {
 			continue
 		}
-		if lr.scope == "" {
+		if lr.scope == "" || hasScope(scopes, lr.scope) {
 			return true
-		}
-		for _, sc := range scopes {
-			if sc == lr.scope {
-				return true
-			}
 		}
 	}
 	return false
 }
 
-// linkUser validates a pcx_ token and maps it to the person it acts for.
-func (s *Server) linkUser(ctx context.Context, tok string, r *http.Request) (*store.User, error) {
+func hasScope(scopes []string, want string) bool {
+	for _, sc := range scopes {
+		if sc == want {
+			return true
+		}
+	}
+	return false
+}
+
+// linkUser validates a pcx_ token and maps it to the person it acts for;
+// the introspection comes back too (its user.role is Core's).
+func (s *Server) linkUser(ctx context.Context, tok string, r *http.Request) (*store.User, *core.Introspection, error) {
 	in, err := s.core.Introspect(ctx, tok)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !in.Active || !in.Delegated() || in.User == nil || in.User.Email == "" {
-		return nil, http.ErrNoCookie
+		return nil, nil, http.ErrNoCookie
 	}
 	if !linkAllows(strings.Fields(in.Scope), r) {
-		return nil, errLinkScope
+		return nil, nil, errLinkScope
 	}
 	s.linkApps.Store(tok, in.App)
-	return s.coreIdentityUser(ctx, in)
+	u, err := s.coreIdentityUser(ctx, in)
+	return u, in, err
 }
 
 func (s *Server) userEmail(ctx context.Context, uid int64) string {

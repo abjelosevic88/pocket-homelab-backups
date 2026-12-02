@@ -122,7 +122,9 @@ database dumps, host access for host commands and USB disks. Every option is in
 With [Pocket Core](https://github.com/abjelosevic88/pocket-homelab-core): one sign-in, Pocket Files as a place for
 backups (through Core, nothing to paste), `backups.run.finished` / `backups.run.failed` events, and other apps can
 read whether the box is backed up (`backups:read`). Backups are box-wide: admins manage them; everyone else sees
-whether the box is protected, nothing more.
+whether the box is protected, nothing more. For an admin only, Pocket Insights can read the box's backup numbers per
+day and job (`homelab:admin-read`: runs, failures, bytes added, time taken, failed restore tests; no paths, file
+names or error text), see [docs/api.md](docs/api.md#pocket-insights-the-boxs-backup-numbers-admins-only).
 
 Pocket Search, Pocket Day and Pocket Hub find Pocket Backups on their own, with nothing to set up in any of them: an
 admin finds the backup jobs and what they protect in Search (`!backups nightly`, `!backup`), the day's backups are

@@ -15,7 +15,10 @@ import (
 
 type ctxKey int
 
-const userKey ctxKey = 1
+const (
+	userKey ctxKey = 1
+	linkKey ctxKey = 2 // *core.Introspection of a Pocket Core link token
+)
 
 const sessionCookie = "pbk_session"
 
@@ -35,7 +38,7 @@ func actorID(ctx context.Context) int64 {
 // or trusted proxy header depending on AUTH_MODE.
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		u, err := s.resolveUser(r)
+		u, link, err := s.resolveAuth(r)
 		if errors.Is(err, errLinkScope) {
 			writeErr(w, http.StatusForbidden, "this Pocket Core link does not cover "+r.Method+" "+r.URL.Path)
 			return
@@ -44,18 +47,35 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			writeErr(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
+		ctx := context.WithValue(r.Context(), userKey, u)
+		if link != nil {
+			ctx = context.WithValue(ctx, linkKey, link)
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// requestToken is the bearer token or X-API-Key of a request ("" if none).
+func requestToken(r *http.Request) string {
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "bearer ") {
+		return strings.TrimSpace(h[7:])
+	}
+	return r.Header.Get("X-API-Key")
+}
+
+// resolveAuth is resolveUser plus, for a Pocket Core link token, Core's
+// introspection of it (the role there is what admin-only link routes check).
+func (s *Server) resolveAuth(r *http.Request) (*store.User, *core.Introspection, error) {
+	if tok := requestToken(r); tok != "" && s.core.Configured() && core.IsLinkToken(tok) {
+		return s.linkUser(r.Context(), tok, r)
+	}
+	u, err := s.resolveUser(r)
+	return u, nil, err
 }
 
 func (s *Server) resolveUser(r *http.Request) (*store.User, error) {
 	ctx := r.Context()
-	tok := ""
-	if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "bearer ") {
-		tok = strings.TrimSpace(h[7:])
-	} else if t := r.Header.Get("X-API-Key"); t != "" {
-		tok = t
-	}
+	tok := requestToken(r)
 	if tok == "" {
 		// Scripts may sign in with Basic auth: the password is an API
 		// token of this app (or, with local accounts, the password itself).
@@ -65,7 +85,8 @@ func (s *Server) resolveUser(r *http.Request) (*store.User, error) {
 	}
 	if tok != "" {
 		if s.core.Configured() && core.IsLinkToken(tok) {
-			return s.linkUser(ctx, tok, r)
+			u, _, err := s.linkUser(ctx, tok, r)
+			return u, err
 		}
 		if s.core.Configured() && core.IsCoreToken(tok) {
 			return s.coreUser(ctx, tok)
