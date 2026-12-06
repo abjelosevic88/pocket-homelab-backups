@@ -651,6 +651,15 @@ func (s *Server) validateSource(x *store.Source) error {
 		if c.Volume == "" {
 			return errors.New("which volume?")
 		}
+	case "pocket_photos":
+		if c.Container == "" {
+			return errors.New("which container?")
+		}
+		for _, p := range c.Paths {
+			if !filepath.IsAbs(p) {
+				return fmt.Errorf("%q is not an absolute path", p)
+			}
+		}
 	case "host_command":
 		if strings.TrimSpace(c.Command) == "" {
 			return errors.New("which command?")

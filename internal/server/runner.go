@@ -289,6 +289,29 @@ func (s *Server) jobSources(ctx context.Context, job *store.Job) []store.Source 
 	return out
 }
 
+// releasePhotos ends the holds Pocket Photos keeps while its library is
+// copied (PhotosBackupBegin in prepare). A hold left behind runs out by
+// itself after 12 hours, so a failure here is only a warning.
+func (s *Server) releasePhotos(rn *runner, job *store.Job) {
+	for _, src := range s.jobSources(rn.ctx, job) {
+		if !src.Enabled || src.Kind != "pocket_photos" || src.Config.Container == "" {
+			continue
+		}
+		container := src.Config.Container
+		rn.soft("Release "+src.Name, func() (string, string, error) {
+			c, cancel := context.WithTimeout(context.WithoutCancel(rn.ctx), 2*time.Minute)
+			defer cancel()
+			if !s.eng.ContainerRunning(c, container) {
+				return container + " is not running", "skipped", nil
+			}
+			if err := s.eng.ReleasePhotos(c, container, rn.log); err != nil {
+				return "", "", fmt.Errorf("the hold runs out by itself within 12 hours: %w", err)
+			}
+			return "deletions held back during the backup go ahead now", "ok", nil
+		})
+	}
+}
+
 // backupPaths is what a pocket-engine job snapshots.
 func (s *Server) backupPaths(ctx context.Context, job *store.Job) (paths, excludes []string) {
 	seen := map[string]bool{}
@@ -308,12 +331,21 @@ func (s *Server) backupPaths(ctx context.Context, job *store.Job) (paths, exclud
 		if !src.Enabled {
 			continue
 		}
-		if src.Kind == "paths" {
+		switch src.Kind {
+		case "paths":
 			for _, p := range src.Config.Paths {
 				add(p)
 			}
 			excludes = append(excludes, src.Config.Excludes...)
-		} else {
+		case "pocket_photos":
+			// the catalog goes to staging; the originals and the pictures made
+			// from them are read in place, held still by Pocket Photos
+			for _, p := range src.Config.Paths {
+				add(p)
+			}
+			excludes = append(excludes, src.Config.Excludes...)
+			staging = true
+		default:
 			staging = true
 		}
 	}
@@ -375,6 +407,7 @@ func (s *Server) runBackup(rn *runner, job *store.Job) {
 		rn.soft("Coverage", func() (string, string, error) { return s.coverageStep(ctx) })
 	}
 	failedSources := s.prepare(rn, job)
+	defer s.releasePhotos(rn, job)
 	spec, err := s.repoSpec(ctx, repo)
 	if err != nil {
 		rn.step("Snapshot", func() (string, string, error) { return "", "", err }) //nolint:errcheck

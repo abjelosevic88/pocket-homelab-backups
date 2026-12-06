@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,13 +45,15 @@ func DefaultOutput(src *store.Source) string {
 		return "volumes/" + firstNonEmpty(c.Volume, slug) + ".tar.gz"
 	case "container_files":
 		return "system/" + slug + ".tar" + ext
+	case "pocket_photos":
+		return "apps/" + slug + "-photos.tar"
 	default:
 		return "system/" + slug + ".txt" + ext
 	}
 }
 
 // SourceKinds are the kinds of sources there are.
-var SourceKinds = []string{"paths", "sqlite", "postgres", "mariadb", "volume", "container_files", "container_command", "host_command"}
+var SourceKinds = []string{"paths", "sqlite", "postgres", "mariadb", "volume", "container_files", "container_command", "host_command", "pocket_photos"}
 
 // NeedsStaging reports whether a kind writes into the staging folder.
 func NeedsStaging(kind string) bool { return kind != "paths" }
@@ -115,6 +118,20 @@ func (e *Engine) CaptureSource(ctx context.Context, src *store.Source, password,
 			return res, errors.New("which command?")
 		}
 		n, err = e.HostToFile(ctx, c.Command, c.RunAs, out, c.OKExitCodes, log)
+	case "pocket_photos":
+		if c.Container == "" {
+			return res, errors.New("which container?")
+		}
+		if !e.ContainerRunning(ctx, c.Container) {
+			if c.SkipIfMissing {
+				res.Skipped, res.Detail = true, c.Container+" is not running"
+				return res, nil
+			}
+			return res, fmt.Errorf("container %s is not running", c.Container)
+		}
+		out.Compress = false // a tar of a SQLite snapshot and a small manifest
+		out.Private = true   // secret.key is in it
+		n, err = e.ExecToFile(ctx, c.Container, PhotosBackupBegin, nil, "", out, nil, log)
 	default:
 		return res, fmt.Errorf("unknown kind %q", src.Kind)
 	}
@@ -126,6 +143,27 @@ func (e *Engine) CaptureSource(ctx context.Context, src *store.Source, password,
 		}
 	}
 	return res, err
+}
+
+// PhotosHoldReason names the hold Pocket Photos keeps while a Pocket Backups
+// snapshot is taken (its own docs/backups.md).
+const PhotosHoldReason = "pocket-backups"
+
+// PhotosBackupBegin writes Pocket Photos' catalog, ID map and key as a tar
+// on stdout and, on its own Pocket library, holds deletions back until
+// PhotosBackupEnd (or 12 hours): the originals the snapshot copies afterwards
+// then match the catalog, even while photos are added or the trash is
+// emptied.
+var PhotosBackupBegin = []string{"pocket-photos", "backup-begin", "-reason", PhotosHoldReason, "-hold", "12h"}
+
+// PhotosBackupEnd releases that hold; deletions that waited happen then.
+var PhotosBackupEnd = []string{"pocket-photos", "backup-end", "-reason", PhotosHoldReason}
+
+// ReleasePhotos runs PhotosBackupEnd in a Pocket Photos container.
+func (e *Engine) ReleasePhotos(ctx context.Context, container string, log *Log) error {
+	args := append([]string{"exec", container}, PhotosBackupEnd...)
+	_, err := e.run(ctx, cmdSpec{name: e.DockerBin, args: e.dockerArgs(args...), stdout: io.Discard, log: log})
+	return err
 }
 
 // containerCommand builds the command (and its secret environment) for a

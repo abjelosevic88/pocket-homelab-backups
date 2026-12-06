@@ -25,7 +25,7 @@ export function SourceEditor({ source, prefill, onClose }: { source?: Source; pr
   const [hostAccess, setHostAccess] = useState(true)
   useEffect(() => { api.get<Integrations>(`${V1}/integrations`).then(i => setHostAccess(i.host_access)).catch(() => {}) }, [])
   const set = <K extends keyof SourceConfig>(k: K, v: SourceConfig[K]) => setC(x => ({ ...x, [k]: v }))
-  const container = kind === 'postgres' || kind === 'mariadb' || kind === 'container_files' || kind === 'container_command'
+  const container = kind === 'postgres' || kind === 'mariadb' || kind === 'container_files' || kind === 'container_command' || kind === 'pocket_photos'
 
   const save = async () => {
     setBusy(true)
@@ -82,6 +82,12 @@ export function SourceEditor({ source, prefill, onClose }: { source?: Source; pr
           <FormSection title="Container">
             <Field label="Container name"><input className="mono" value={c.container || ''} onChange={e => set('container', e.target.value)} placeholder="nextcloud_db" /></Field>
             <Check checked={c.skip_if_missing} onChange={v => set('skip_if_missing', v)} label="Skip quietly while the container is stopped" />
+          </FormSection>
+        )}
+
+        {kind === 'pocket_photos' && (
+          <FormSection title="Its library" sub="Where Pocket Photos keeps its own photos on this box (LIBRARY_DIR, by default the library folder in its data folder). Leave it empty while it uses Immich.">
+            <Field label="Library folder"><ListInput value={c.paths} onChange={v => set('paths', v)} rows={2} placeholder="/home/me/pocket-photos/data/library" /></Field>
           </FormSection>
         )}
 

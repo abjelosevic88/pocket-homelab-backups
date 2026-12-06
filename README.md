@@ -60,7 +60,9 @@
   environment; table data you can rebuild can be left out).
 - Docker volumes, files from inside a container (root-owned keys and configs your user cannot read), the output of
   a command in a container, and — with host access — a command on the host (`/etc`, package lists).
-- **Discover** suggests sources from what is running: database containers, SQLite files, named volumes.
+- **Pocket Photos** at one point in time: its catalog first, then its own library folder read in place while Pocket
+  Photos holds deletions back, released when the snapshot is done (Pocket Photos 0.13.0 and later).
+- **Discover** suggests sources from what is running: database containers, SQLite files, named volumes, Pocket Photos.
 - Every dump is written atomically: a failed one never replaces last night's good copy.
 
 **Where it goes** — *repositories and copies*

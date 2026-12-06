@@ -22,6 +22,7 @@ function describe(s: Source): string {
     case 'container_files': return `${c.container}:${c.path || '/'}${c.files?.length ? ' (' + c.files.join(', ') + ')' : ''}`
     case 'container_command': return `${c.container}: ${c.command}`
     case 'host_command': return (c.command || '').split('\n')[0]
+    case 'pocket_photos': return `${c.container}${c.paths?.length ? ' · ' + c.paths.join(', ') : ''}`
   }
 }
 

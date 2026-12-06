@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -339,6 +340,21 @@ func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
 		case strings.Contains(img, "mariadb") || strings.Contains(img, "mysql"):
 			add(suggestion{Kind: "mariadb", Name: firstNonEmpty(c.Project, c.Name) + " database", Project: c.Project, Container: c.Name,
 				Config: store.SourceConfig{Container: c.Name, Output: "db/" + firstNonEmpty(c.Project, c.Name) + ".sql"}, Why: "MariaDB/MySQL in " + c.Name})
+		}
+		if strings.Contains(img, "pocket-photos") || strings.Contains(img, "pocket-homelab-photos") {
+			sg := suggestion{Kind: "pocket_photos", Name: "Pocket Photos", Project: c.Project, Container: c.Name,
+				Config: store.SourceConfig{Container: c.Name}, Why: "Pocket Photos in " + c.Name + ": its catalog, plus its own library folder held still while it is copied"}
+			for _, m := range c.Mounts {
+				if m.Destination == "/data" && m.Source != "" {
+					if fi, err := os.Stat(filepath.Join(m.Source, "library")); err == nil && fi.IsDir() {
+						sg.Config.Paths = []string{filepath.Join(m.Source, "library")}
+					}
+				}
+				if m.Destination == "/library" && m.Source != "" {
+					sg.Config.Paths = []string{m.Source}
+				}
+			}
+			add(sg)
 		}
 		for _, m := range c.Mounts {
 			if m.Type == "volume" && m.Name != "" && len(m.Name) < 60 && !looksLikeDBPath(m.Destination) {

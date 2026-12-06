@@ -179,7 +179,7 @@ export interface Report { rows: ReportRow[]; repository_size: number; snapshots:
 
 // ---------- sources ----------
 
-export type SourceKind = 'paths' | 'sqlite' | 'postgres' | 'mariadb' | 'volume' | 'container_files' | 'container_command' | 'host_command'
+export type SourceKind = 'paths' | 'sqlite' | 'postgres' | 'mariadb' | 'volume' | 'container_files' | 'container_command' | 'host_command' | 'pocket_photos'
 
 export interface SourceConfig {
   paths?: string[]
